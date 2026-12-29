@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0",
+  "id": "driver_tb6612fng",
+  "name": "TB6612FNG dual motor driver",
+  "category": "motor_driver",
+  "massKg": 0.003,
+  "massVerification": "unverified",
+  "electrical": {
+    "voltageRangeV": {
+      "minV": null,
+      "maxV": null,
+      "verification": "unverified"
+    },
+    "maxCurrentA": { "value": null, "verification": "unverified" },
+    "currentDrawA": { "value": null, "verification": "unverified" }
+  },
+  "ports": {
+    "motor_supply": "power",
+    "logic_supply": "power",
+    "ground": "ground",
+    "a_in1": "control_signal",
+    "a_in2": "control_signal",
+    "a_pwm": "control_signal",
+    "b_in1": "control_signal",
+    "b_in2": "control_signal",
+    "b_pwm": "control_signal",
+    "motor_a": "motor_power",
+    "motor_b": "motor_power"
+  }
+}

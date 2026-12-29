@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "id": "controller_esp32",
+  "name": "ESP32 development controller",
+  "category": "controller",
+  "massKg": 0.01,
+  "massVerification": "unverified",
+  "electrical": {
+    "voltageRangeV": {
+      "minV": null,
+      "maxV": null,
+      "verification": "unverified"
+    },
+    "currentDrawA": { "value": null, "verification": "unverified" }
+  },
+  "ports": {
+    "power_in": "power",
+    "ground": "ground",
+    "gpio_a_in1": "control_signal",
+    "gpio_a_in2": "control_signal",
+    "gpio_a_pwm": "control_signal",
+    "gpio_b_in1": "control_signal",
+    "gpio_b_in2": "control_signal",
+    "gpio_b_pwm": "control_signal"
+  }
+}

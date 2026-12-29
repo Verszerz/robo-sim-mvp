@@ -16,14 +16,21 @@
       "minLength": 1
     },
     "category": {
-      "enum": ["chassis", "motor", "wheel"]
+      "enum": ["chassis", "motor", "wheel", "battery", "motor_driver", "controller"]
     },
     "ports": {
       "type": "object",
       "minProperties": 1,
       "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
       "additionalProperties": {
-        "enum": ["motor_mount", "wheel_axle"]
+        "enum": [
+          "motor_mount",
+          "wheel_axle",
+          "power",
+          "ground",
+          "control_signal",
+          "motor_power"
+        ]
       }
     },
     "ratedVoltageV": {
@@ -34,19 +41,104 @@
       "type": "number",
       "exclusiveMinimum": 0
     },
+    "ratedVoltageVerification": {
+      "enum": ["verified", "unverified"]
+    },
+    "massKg": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "massVerification": {
+      "enum": ["verified", "unverified"]
+    },
+    "electrical": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "voltageV": { "$ref": "#/$defs/verifiedVoltage" },
+        "voltageRangeV": { "$ref": "#/$defs/verifiedVoltageRange" },
+        "maxCurrentA": { "$ref": "#/$defs/verifiedCurrent" },
+        "currentDrawA": { "$ref": "#/$defs/verifiedCurrent" }
+      }
+    },
     "material": {
       "type": "string",
       "minLength": 1
     }
   },
+  "$defs": {
+    "verifiedVoltage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "verification"],
+      "properties": {
+        "value": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "verification": { "enum": ["verified", "unverified"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "verification": { "const": "verified" } } },
+          "then": { "properties": { "value": { "type": "number" } } }
+        }
+      ]
+    },
+    "verifiedVoltageRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minV", "maxV", "verification"],
+      "properties": {
+        "minV": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "maxV": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "verification": { "enum": ["verified", "unverified"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "verification": { "const": "verified" } } },
+          "then": {
+            "properties": {
+              "minV": { "type": "number" },
+              "maxV": { "type": "number" }
+            }
+          }
+        }
+      ]
+    },
+    "verifiedCurrent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "verification"],
+      "properties": {
+        "value": { "type": ["number", "null"], "minimum": 0 },
+        "verification": { "enum": ["verified", "unverified"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "verification": { "const": "verified" } } },
+          "then": { "properties": { "value": { "type": "number" } } }
+        }
+      ]
+    }
+  },
   "allOf": [
     {
       "if": { "properties": { "category": { "const": "motor" } } },
-      "then": { "required": ["ratedVoltageV"] }
+      "then": { "required": ["ratedVoltageV", "ratedVoltageVerification"] }
     },
     {
       "if": { "properties": { "category": { "const": "wheel" } } },
       "then": { "required": ["diameterMm"] }
+    },
+    {
+      "if": { "properties": { "category": { "const": "battery" } } },
+      "then": { "required": ["electrical"] }
+    },
+    {
+      "if": { "properties": { "category": { "const": "motor_driver" } } },
+      "then": { "required": ["electrical"] }
+    },
+    {
+      "if": { "properties": { "category": { "const": "controller" } } },
+      "then": { "required": ["electrical"] }
     }
   ]
 }

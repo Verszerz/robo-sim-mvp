@@ -4,6 +4,8 @@
   "name": "Acrylic 2WD chassis",
   "category": "chassis",
   "material": "acrylic",
+  "massKg": 0.18,
+  "massVerification": "unverified",
   "ports": {
     "left_motor_mount": "motor_mount",
     "right_motor_mount": "motor_mount"

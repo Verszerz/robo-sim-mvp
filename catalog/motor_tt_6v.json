@@ -4,8 +4,20 @@
   "name": "TT DC gear motor, 6 V",
   "category": "motor",
   "ratedVoltageV": 6,
+  "ratedVoltageVerification": "unverified",
+  "massKg": 0.03,
+  "massVerification": "unverified",
+  "electrical": {
+    "voltageRangeV": {
+      "minV": null,
+      "maxV": null,
+      "verification": "unverified"
+    },
+    "currentDrawA": { "value": null, "verification": "unverified" }
+  },
   "ports": {
     "mount": "motor_mount",
-    "output_shaft": "wheel_axle"
+    "output_shaft": "wheel_axle",
+    "motor_leads": "motor_power"
   }
 }
