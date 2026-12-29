@@ -85,10 +85,125 @@ def calculate_mass_properties(
     }
 
 
-def validate_assembly(
+def _verified_geometry(
+    entry: dict[str, Any], component: dict[str, Any]
+) -> tuple[dict[str, float], dict[str, float]] | None:
+    position = entry.get("positionM")
+    dimensions = component.get("dimensions_m")
+    if (
+        entry.get("positionVerification") != "verified"
+        or not isinstance(position, dict)
+        or not isinstance(dimensions, dict)
+    ):
+        return None
+
+    center: dict[str, float] = {}
+    size: dict[str, float] = {}
+    for axis in ("x", "y", "z"):
+        coordinate = position.get(axis)
+        dimension = dimensions.get(axis)
+        if (
+            isinstance(coordinate, bool)
+            or not isinstance(coordinate, (int, float))
+            or not isinstance(dimension, dict)
+            or dimension.get("verification") != "verified"
+        ):
+            return None
+        value = dimension.get("value")
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+            return None
+        center[axis] = float(coordinate)
+        size[axis] = float(value)
+    return center, size
+
+
+def validate_geometry(
     assembly: dict[str, Any], catalog: dict[str, dict[str, Any]]
+) -> tuple[list[str], list[str]]:
+    errors: list[str] = []
+    warnings: list[str] = []
+    geometries: dict[str, tuple[dict[str, float], dict[str, float]]] = {}
+    categories: dict[str, str] = {}
+
+    for entry in assembly.get("components", []):
+        if not isinstance(entry, dict):
+            continue
+        instance_id = entry.get("instanceId")
+        component = catalog.get(entry.get("componentId"))
+        if not isinstance(instance_id, str) or component is None:
+            continue
+        categories[instance_id] = component.get("category", "")
+        geometry = _verified_geometry(entry, component)
+        if geometry is None:
+            warnings.append(
+                f"GEOMETRY_UNVERIFIED: '{instance_id}' skipped; verified positionM "
+                "and all dimensions_m are required"
+            )
+        else:
+            geometries[instance_id] = geometry
+
+    chassis_ids = [
+        instance_id
+        for instance_id, category in categories.items()
+        if category == "chassis"
+    ]
+    chassis_id = chassis_ids[0] if chassis_ids else None
+    if chassis_id is None:
+        warnings.append("GEOMETRY_UNVERIFIED: chassis bounds unavailable")
+    elif chassis_id not in geometries:
+        warnings.append(
+            f"GEOMETRY_UNVERIFIED: bounds checks skipped; chassis '{chassis_id}' "
+            "has incomplete or unverified geometry"
+        )
+    else:
+        chassis_center, chassis_size = geometries[chassis_id]
+        for instance_id, (center, size) in geometries.items():
+            if categories.get(instance_id) == "chassis":
+                continue
+            outside = any(
+                center[axis] - size[axis] / 2
+                < chassis_center[axis] - chassis_size[axis] / 2 - 1e-9
+                or center[axis] + size[axis] / 2
+                > chassis_center[axis] + chassis_size[axis] / 2 + 1e-9
+                for axis in ("x", "y", "z")
+            )
+            if outside:
+                errors.append(
+                    f"OUT_OF_BOUNDS: '{instance_id}' extends beyond chassis '{chassis_id}'"
+                )
+
+    collision_candidates = [
+        (instance_id, geometry)
+        for instance_id, geometry in geometries.items()
+        if categories.get(instance_id) != "chassis"
+    ]
+    for index, (first_id, (first_center, first_size)) in enumerate(collision_candidates):
+        for second_id, (second_center, second_size) in collision_candidates[index + 1 :]:
+            overlaps = all(
+                first_center[axis] - first_size[axis] / 2
+                < second_center[axis] + second_size[axis] / 2 - 1e-9
+                and second_center[axis] - second_size[axis] / 2
+                < first_center[axis] + first_size[axis] / 2 - 1e-9
+                for axis in ("x", "y", "z")
+            )
+            if overlaps:
+                errors.append(
+                    f"GEOMETRY_COLLISION: '{first_id}' overlaps '{second_id}'"
+                )
+
+    return errors, warnings
+
+
+def validate_assembly(
+    assembly: dict[str, Any],
+    catalog: dict[str, dict[str, Any]],
+    warnings: list[str] | None = None,
 ) -> list[str]:
     errors: list[str] = []
+    geometry_errors, geometry_warnings = validate_geometry(assembly, catalog)
+    errors.extend(geometry_errors)
+    if warnings is not None:
+        warnings.extend(geometry_warnings)
     instances: dict[str, dict[str, Any]] = {}
 
     for entry in assembly.get("components", []):
@@ -206,13 +321,17 @@ def main(argv: list[str] | None = None) -> int:
     try:
         assembly = json.loads(args.assembly.read_text(encoding="utf-8"))
         catalog = load_catalog()
-        errors = validate_assembly(assembly, catalog)
+        warnings: list[str] = []
+        errors = validate_assembly(assembly, catalog, warnings)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print(f"INVALID_ASSEMBLY: {exc}", file=sys.stderr)
         return 1
     except Exception as exc:
         print(f"INVALID_CATALOG: {exc}", file=sys.stderr)
         return 1
+
+    for warning in warnings:
+        print(warning, file=sys.stderr)
 
     if errors:
         for error in errors:

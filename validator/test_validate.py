@@ -89,6 +89,70 @@ class ValidateAssemblyTests(unittest.TestCase):
         self.assertEqual(properties["verification"], "unverified")
         self.assertIn("x", properties["centerOfMassM"])
 
+    def geometry_fixture(self) -> tuple[dict, dict]:
+        assembly = copy.deepcopy(self.sample)
+        catalog = copy.deepcopy(self.catalog)
+        dimensions = {
+            "chassis_2wd_acrylic": (0.4, 0.24, 0.12),
+            "motor_tt_6v": (0.02, 0.02, 0.02),
+            "wheel_65mm": (0.02, 0.02, 0.01),
+            "battery_lipo_2s": (0.01, 0.01, 0.01),
+            "driver_tb6612fng": (0.01, 0.01, 0.01),
+            "controller_esp32": (0.01, 0.01, 0.01),
+        }
+        for component_id, values in dimensions.items():
+            catalog[component_id]["dimensions_m"] = {
+                axis: {"value": value, "verification": "verified"}
+                for axis, value in zip(("x", "y", "z"), values)
+            }
+        for entry in assembly["components"]:
+            entry["positionVerification"] = "verified"
+        return assembly, catalog
+
+    def test_out_of_bounds(self) -> None:
+        assembly, catalog = self.geometry_fixture()
+        catalog["chassis_2wd_acrylic"]["dimensions_m"]["y"]["value"] = 0.14
+        warnings: list[str] = []
+
+        errors = validate_assembly(assembly, catalog, warnings)
+
+        self.assertTrue(any(error.startswith("OUT_OF_BOUNDS:") for error in errors))
+        self.assertEqual(warnings, [])
+
+    def test_geometry_collision(self) -> None:
+        assembly, catalog = self.geometry_fixture()
+        battery_position = next(
+            item["positionM"]
+            for item in assembly["components"]
+            if item["instanceId"] == "battery"
+        )
+        next(
+            item for item in assembly["components"] if item["instanceId"] == "controller"
+        )["positionM"] = copy.deepcopy(battery_position)
+        warnings: list[str] = []
+
+        errors = validate_assembly(assembly, catalog, warnings)
+
+        self.assertTrue(any(error.startswith("GEOMETRY_COLLISION:") for error in errors))
+        self.assertEqual(warnings, [])
+
+    def test_valid_geometry_has_no_drc_errors(self) -> None:
+        assembly, catalog = self.geometry_fixture()
+        warnings: list[str] = []
+
+        errors = validate_assembly(assembly, catalog, warnings)
+
+        self.assertFalse(any(error.startswith(("OUT_OF_BOUNDS:", "GEOMETRY_COLLISION:")) for error in errors))
+        self.assertEqual(warnings, [])
+
+    def test_incomplete_geometry_is_reported_as_unverified(self) -> None:
+        warnings: list[str] = []
+
+        errors = validate_assembly(self.sample, self.catalog, warnings)
+
+        self.assertFalse(any(error.startswith(("OUT_OF_BOUNDS:", "GEOMETRY_COLLISION:")) for error in errors))
+        self.assertTrue(any(warning.startswith("GEOMETRY_UNVERIFIED:") for warning in warnings))
+
 
 if __name__ == "__main__":
     unittest.main()
