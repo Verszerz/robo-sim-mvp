@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from validate import load_catalog, validate_assembly
+from validate import calculate_mass_properties, load_catalog, validate_assembly
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +43,51 @@ class ValidateAssemblyTests(unittest.TestCase):
         errors = validate_assembly(assembly, self.catalog)
 
         self.assertTrue(any(error.startswith("NO_POWER_SOURCE:") for error in errors))
+
+    def test_voltage_out_of_range(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        catalog["battery_lipo_2s"]["electrical"]["voltageV"] = {
+            "value": 8.4,
+            "verification": "verified",
+        }
+        catalog["controller_esp32"]["electrical"]["voltageRangeV"] = {
+            "minV": 3.0,
+            "maxV": 3.6,
+            "verification": "verified",
+        }
+
+        errors = validate_assembly(self.sample, catalog)
+
+        self.assertTrue(any(error.startswith("VOLTAGE_OUT_OF_RANGE:") for error in errors))
+
+    def test_current_overload(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        catalog["battery_lipo_2s"]["electrical"]["maxCurrentA"] = {
+            "value": 1.0,
+            "verification": "verified",
+        }
+        for component_id, current in {
+            "motor_tt_6v": 0.8,
+            "driver_tb6612fng": 0.2,
+            "controller_esp32": 0.1,
+        }.items():
+            catalog[component_id]["electrical"]["currentDrawA"] = {
+                "value": current,
+                "verification": "verified",
+            }
+
+        errors = validate_assembly(self.sample, catalog)
+
+        self.assertTrue(any(error.startswith("CURRENT_OVERLOAD:") for error in errors))
+
+    def test_mass_and_center_of_mass_are_reported_as_unverified(self) -> None:
+        properties = calculate_mass_properties(self.sample, self.catalog)
+
+        self.assertIsNotNone(properties)
+        assert properties is not None
+        self.assertAlmostEqual(properties["massKg"], 0.348)
+        self.assertEqual(properties["verification"], "unverified")
+        self.assertIn("x", properties["centerOfMassM"])
 
 
 if __name__ == "__main__":

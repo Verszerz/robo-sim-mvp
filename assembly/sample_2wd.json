@@ -3,11 +3,54 @@
   "id": "sample_2wd",
   "name": "Sample 2WD robot",
   "components": [
-    { "instanceId": "chassis", "componentId": "chassis_2wd_acrylic" },
-    { "instanceId": "left_motor", "componentId": "motor_tt_6v" },
-    { "instanceId": "right_motor", "componentId": "motor_tt_6v" },
-    { "instanceId": "left_wheel", "componentId": "wheel_65mm" },
-    { "instanceId": "right_wheel", "componentId": "wheel_65mm" }
+    {
+      "instanceId": "chassis",
+      "componentId": "chassis_2wd_acrylic",
+      "positionM": { "x": 0, "y": 0, "z": 0.02 },
+      "positionVerification": "unverified"
+    },
+    {
+      "instanceId": "left_motor",
+      "componentId": "motor_tt_6v",
+      "positionM": { "x": 0, "y": 0.035, "z": 0.025 },
+      "positionVerification": "unverified"
+    },
+    {
+      "instanceId": "right_motor",
+      "componentId": "motor_tt_6v",
+      "positionM": { "x": 0, "y": -0.035, "z": 0.025 },
+      "positionVerification": "unverified"
+    },
+    {
+      "instanceId": "left_wheel",
+      "componentId": "wheel_65mm",
+      "positionM": { "x": 0, "y": 0.065, "z": 0.0325 },
+      "positionVerification": "unverified"
+    },
+    {
+      "instanceId": "right_wheel",
+      "componentId": "wheel_65mm",
+      "positionM": { "x": 0, "y": -0.065, "z": 0.0325 },
+      "positionVerification": "unverified"
+    },
+    {
+      "instanceId": "battery",
+      "componentId": "battery_lipo_2s",
+      "positionM": { "x": -0.03, "y": 0, "z": 0.045 },
+      "positionVerification": "unverified"
+    },
+    {
+      "instanceId": "driver",
+      "componentId": "driver_tb6612fng",
+      "positionM": { "x": 0.025, "y": 0, "z": 0.04 },
+      "positionVerification": "unverified"
+    },
+    {
+      "instanceId": "controller",
+      "componentId": "controller_esp32",
+      "positionM": { "x": 0.045, "y": 0, "z": 0.05 },
+      "positionVerification": "unverified"
+    }
   ],
   "connections": [
     {
@@ -25,10 +68,60 @@
     {
       "from": { "componentId": "right_motor", "port": "output_shaft" },
       "to": { "componentId": "right_wheel", "port": "hub" }
+    },
+    {
+      "from": { "componentId": "battery", "port": "positive" },
+      "to": { "componentId": "driver", "port": "motor_supply" }
+    },
+    {
+      "from": { "componentId": "battery", "port": "negative" },
+      "to": { "componentId": "driver", "port": "ground" }
+    },
+    {
+      "from": { "componentId": "battery", "port": "positive" },
+      "to": { "componentId": "controller", "port": "power_in" }
+    },
+    {
+      "from": { "componentId": "battery", "port": "negative" },
+      "to": { "componentId": "controller", "port": "ground" }
+    },
+    {
+      "from": { "componentId": "controller", "port": "gpio_a_in1" },
+      "to": { "componentId": "driver", "port": "a_in1" }
+    },
+    {
+      "from": { "componentId": "controller", "port": "gpio_a_in2" },
+      "to": { "componentId": "driver", "port": "a_in2" }
+    },
+    {
+      "from": { "componentId": "controller", "port": "gpio_a_pwm" },
+      "to": { "componentId": "driver", "port": "a_pwm" }
+    },
+    {
+      "from": { "componentId": "controller", "port": "gpio_b_in1" },
+      "to": { "componentId": "driver", "port": "b_in1" }
+    },
+    {
+      "from": { "componentId": "controller", "port": "gpio_b_in2" },
+      "to": { "componentId": "driver", "port": "b_in2" }
+    },
+    {
+      "from": { "componentId": "controller", "port": "gpio_b_pwm" },
+      "to": { "componentId": "driver", "port": "b_pwm" }
+    },
+    {
+      "from": { "componentId": "driver", "port": "motor_a" },
+      "to": { "componentId": "left_motor", "port": "motor_leads" }
+    },
+    {
+      "from": { "componentId": "driver", "port": "motor_b" },
+      "to": { "componentId": "right_motor", "port": "motor_leads" }
     }
   ],
   "powerSource": {
-    "name": "6 V battery pack",
-    "voltageV": 6
-  }
+    "instanceId": "battery"
+  },
+  "notes": [
+    "Battery voltage and controller supply compatibility are unverified; confirm the exact ESP32 board and regulator requirements before powering."
+  ]
 }

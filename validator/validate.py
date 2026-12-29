@@ -32,6 +32,59 @@ def load_catalog(catalog_dir: Path = CATALOG_DIR, schema_path: Path = SCHEMA_PAT
     return catalog
 
 
+def _verified_value(specification: Any) -> float | None:
+    if not isinstance(specification, dict) or specification.get("verification") != "verified":
+        return None
+    value = specification.get("value")
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def calculate_mass_properties(
+    assembly: dict[str, Any], catalog: dict[str, dict[str, Any]]
+) -> dict[str, Any] | None:
+    total_mass = 0.0
+    weighted_position = {axis: 0.0 for axis in ("x", "y", "z")}
+    verified = True
+
+    for entry in assembly.get("components", []):
+        if not isinstance(entry, dict):
+            return None
+        component = catalog.get(entry.get("componentId"))
+        position = entry.get("positionM")
+        if component is None or not isinstance(position, dict):
+            return None
+        mass = component.get("massKg")
+        if isinstance(mass, bool) or not isinstance(mass, (int, float)) or mass <= 0:
+            return None
+        if any(
+            isinstance(position.get(axis), bool)
+            or not isinstance(position.get(axis), (int, float))
+            for axis in ("x", "y", "z")
+        ):
+            return None
+
+        mass = float(mass)
+        total_mass += mass
+        for axis in weighted_position:
+            weighted_position[axis] += mass * float(position[axis])
+        verified = verified and component.get("massVerification") == "verified"
+        verified = verified and entry.get("positionVerification") == "verified"
+
+    if total_mass <= 0:
+        return None
+
+    return {
+        "massKg": total_mass,
+        "centerOfMassM": {
+            axis: coordinate / total_mass
+            for axis, coordinate in weighted_position.items()
+        },
+        "verification": "verified" if verified else "unverified",
+    }
+
+
 def validate_assembly(
     assembly: dict[str, Any], catalog: dict[str, dict[str, Any]]
 ) -> list[str]:
@@ -88,9 +141,59 @@ def validate_assembly(
             )
 
     power_source = assembly.get("powerSource")
-    voltage = power_source.get("voltageV") if isinstance(power_source, dict) else None
-    if isinstance(voltage, bool) or not isinstance(voltage, (int, float)) or voltage <= 0:
-        errors.append("NO_POWER_SOURCE: assembly needs a powerSource with positive voltageV")
+    source_id = power_source.get("instanceId") if isinstance(power_source, dict) else None
+    source_component = instances.get(source_id)
+    if source_component is None or source_component.get("category") != "battery":
+        errors.append("NO_POWER_SOURCE: assembly needs a catalog battery as powerSource")
+        return errors
+
+    source_electrical = source_component.get("electrical", {})
+    source_voltage = _verified_value(source_electrical.get("voltageV"))
+    if source_voltage is not None:
+        for instance_id, component in instances.items():
+            voltage_range = component.get("electrical", {}).get("voltageRangeV")
+            if (
+                not isinstance(voltage_range, dict)
+                or voltage_range.get("verification") != "verified"
+            ):
+                continue
+            minimum = voltage_range.get("minV")
+            maximum = voltage_range.get("maxV")
+            if (
+                isinstance(minimum, bool)
+                or isinstance(maximum, bool)
+                or not isinstance(minimum, (int, float))
+                or not isinstance(maximum, (int, float))
+            ):
+                continue
+            if source_voltage < minimum or source_voltage > maximum:
+                errors.append(
+                    f"VOLTAGE_OUT_OF_RANGE: source {source_voltage:g} V is outside "
+                    f"'{instance_id}' range [{minimum:g}, {maximum:g}] V"
+                )
+
+    maximum_current = _verified_value(source_electrical.get("maxCurrentA"))
+    load_components = [
+        (instance_id, component)
+        for instance_id, component in instances.items()
+        if instance_id != source_id
+        and component.get("category") in {"motor", "motor_driver", "controller"}
+    ]
+    load_currents = [
+        _verified_value(component.get("electrical", {}).get("currentDrawA"))
+        for _, component in load_components
+    ]
+    if (
+        maximum_current is not None
+        and load_currents
+        and all(current is not None for current in load_currents)
+    ):
+        total_current = sum(current for current in load_currents if current is not None)
+        if total_current > maximum_current:
+            errors.append(
+                f"CURRENT_OVERLOAD: load {total_current:g} A exceeds "
+                f"source rating {maximum_current:g} A"
+            )
 
     return errors
 
@@ -116,6 +219,23 @@ def main(argv: list[str] | None = None) -> int:
             print(error, file=sys.stderr)
         return 1
 
+    mass_properties = calculate_mass_properties(assembly, catalog)
+    if mass_properties is None:
+        print("Total mass: unavailable kg (missing component mass or position)")
+        print("Center of mass: unavailable m (missing component mass or position)")
+    else:
+        confidence = (
+            "verified"
+            if mass_properties["verification"] == "verified"
+            else "unverified estimate"
+        )
+        center = mass_properties["centerOfMassM"]
+        print(f"Total mass: {mass_properties['massKg']:.3f} kg ({confidence})")
+        print(
+            "Center of mass: "
+            f"x={center['x']:.4f}, y={center['y']:.4f}, z={center['z']:.4f} m "
+            f"({confidence})"
+        )
     print(f"Valid assembly: {assembly.get('id', args.assembly.name)}")
     return 0
 

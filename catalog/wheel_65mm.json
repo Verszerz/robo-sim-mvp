@@ -4,6 +4,8 @@
   "name": "65 mm robot wheel",
   "category": "wheel",
   "diameterMm": 65,
+  "massKg": 0.02,
+  "massVerification": "unverified",
   "ports": {
     "hub": "wheel_axle"
   }
