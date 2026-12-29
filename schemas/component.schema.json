@@ -51,6 +51,16 @@
     "massVerification": {
       "enum": ["verified", "unverified"]
     },
+    "dimensions_m": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "$ref": "#/$defs/verifiedDimension" },
+        "y": { "$ref": "#/$defs/verifiedDimension" },
+        "z": { "$ref": "#/$defs/verifiedDimension" }
+      }
+    },
     "electrical": {
       "type": "object",
       "additionalProperties": false,
@@ -67,6 +77,21 @@
     }
   },
   "$defs": {
+    "verifiedDimension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "verification"],
+      "properties": {
+        "value": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "verification": { "enum": ["verified", "unverified"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "verification": { "const": "verified" } } },
+          "then": { "properties": { "value": { "type": "number" } } }
+        }
+      ]
+    },
     "verifiedVoltage": {
       "type": "object",
       "additionalProperties": false,

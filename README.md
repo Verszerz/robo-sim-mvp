@@ -30,4 +30,7 @@ estimates. Electrical checks run only when the relevant catalog values are
 marked `verified`. Unknown ratings are represented as `null` with
 `verification: "unverified"`, not guessed. Error codes include
 `UNKNOWN_COMPONENT`, `MOUNT_MISMATCH`, `NO_POWER_SOURCE`,
-`VOLTAGE_OUT_OF_RANGE`, and `CURRENT_OVERLOAD`.
+`VOLTAGE_OUT_OF_RANGE`, `CURRENT_OVERLOAD`, `OUT_OF_BOUNDS`, and
+`GEOMETRY_COLLISION`. Geometry DRC uses axis-aligned boxes centered at verified
+`positionM` coordinates and verified `dimensions_m`; incomplete geometry is
+reported as `GEOMETRY_UNVERIFIED` and skipped.
