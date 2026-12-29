@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "id": "sample_2wd",
+  "name": "Sample 2WD robot",
+  "components": [
+    { "instanceId": "chassis", "componentId": "chassis_2wd_acrylic" },
+    { "instanceId": "left_motor", "componentId": "motor_tt_6v" },
+    { "instanceId": "right_motor", "componentId": "motor_tt_6v" },
+    { "instanceId": "left_wheel", "componentId": "wheel_65mm" },
+    { "instanceId": "right_wheel", "componentId": "wheel_65mm" }
+  ],
+  "connections": [
+    {
+      "from": { "componentId": "chassis", "port": "left_motor_mount" },
+      "to": { "componentId": "left_motor", "port": "mount" }
+    },
+    {
+      "from": { "componentId": "chassis", "port": "right_motor_mount" },
+      "to": { "componentId": "right_motor", "port": "mount" }
+    },
+    {
+      "from": { "componentId": "left_motor", "port": "output_shaft" },
+      "to": { "componentId": "left_wheel", "port": "hub" }
+    },
+    {
+      "from": { "componentId": "right_motor", "port": "output_shaft" },
+      "to": { "componentId": "right_wheel", "port": "hub" }
+    }
+  ],
+  "powerSource": {
+    "name": "6 V battery pack",
+    "voltageV": 6
+  }
+}

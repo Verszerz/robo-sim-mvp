@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0",
+  "id": "chassis_2wd_acrylic",
+  "name": "Acrylic 2WD chassis",
+  "category": "chassis",
+  "material": "acrylic",
+  "ports": {
+    "left_motor_mount": "motor_mount",
+    "right_motor_mount": "motor_mount"
+  }
+}

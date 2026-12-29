@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0",
+  "id": "motor_tt_6v",
+  "name": "TT DC gear motor, 6 V",
+  "category": "motor",
+  "ratedVoltageV": 6,
+  "ports": {
+    "mount": "motor_mount",
+    "output_shaft": "wheel_axle"
+  }
+}

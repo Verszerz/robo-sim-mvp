@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/component.schema.json",
+  "title": "Robot component",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "name", "category", "ports"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "enum": ["chassis", "motor", "wheel"]
+    },
+    "ports": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+      "additionalProperties": {
+        "enum": ["motor_mount", "wheel_axle"]
+      }
+    },
+    "ratedVoltageV": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "diameterMm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "material": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "category": { "const": "motor" } } },
+      "then": { "required": ["ratedVoltageV"] }
+    },
+    {
+      "if": { "properties": { "category": { "const": "wheel" } } },
+      "then": { "required": ["diameterMm"] }
+    }
+  ]
+}
